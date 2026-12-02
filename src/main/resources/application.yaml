@@ -11,6 +11,13 @@ spring:
     open-in-view: false
     show-sql: true
 server:
+  port: 8443
+  ssl:
+    enabled: true
+    key-store: "file:${user.home}/rbpo-lab6-pki/auction-server.p12"
+    key-store-type: PKCS12
+    key-store-password: "${TLS_KEYSTORE_PASSWORD}"
+    key-alias: auction-server
   error:
     include-message: never
     include-stacktrace: never
