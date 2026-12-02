@@ -47,7 +47,7 @@ public class AuctionDealService {
         if (bid.amount().compareTo(max) < 0) {
             throw ApiException.badRequest("Выигрышной может быть только максимальная ставка");
         }
-        // сумма берётся из ставки, а не из запроса
+
         AuctionDeal deal = deals.save(new AuctionDeal(deals.nextId(), lotId, bidId, bid.amount(),
                 transferStatus != null ? transferStatus : TransferStatus.PENDING));
         lots.save(new AuctionLot(lot.id(), lot.itemId(), lot.startPrice(), lot.bidStep(),

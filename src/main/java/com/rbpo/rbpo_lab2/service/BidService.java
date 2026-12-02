@@ -45,7 +45,7 @@ public class BidService {
                 .orElseThrow(() -> ApiException.badRequest("Лот с id=" + lotId + " не существует"));
         if (!users.existsById(userId)) throw ApiException.badRequest("Пользователь с id=" + userId + " не существует");
 
-        Instant now = Instant.now(); // время задаёт сервер
+        Instant now = Instant.now();
         checkLotOpen(lot, now);
 
         CollectibleItem item = items.findById(lot.itemId()).orElseThrow();
@@ -86,7 +86,7 @@ public class BidService {
         if (now.isAfter(lot.endTime())) throw ApiException.conflict("Торги по лоту завершены");
     }
 
-    /** Ставка должна быть >= стартовой цены или >= (макс. ставка + шаг). */
+
     private void checkAmount(AuctionLot lot, BigDecimal amount, Long excludeBidId) {
         BigDecimal max = bids.findByLotId(lot.id()).stream()
                 .filter(b -> !b.id().equals(excludeBidId))
