@@ -62,6 +62,7 @@ public class AuctionBusinessService {
             throw ApiException.conflict("Предмет уже участвует в других активных торгах");
         }
 
+        lot.rememberSeller();
         lot.setStatus(LotStatus.ACTIVE);
         return lotRepository.save(lot);
     }
@@ -115,6 +116,7 @@ public class AuctionBusinessService {
             throw ApiException.conflict("Закрыть можно только лот в статусе ACTIVE");
         }
 
+        lot.rememberSeller();
         lot.setStatus(LotStatus.CLOSED);
         lotRepository.save(lot);
 
@@ -139,7 +141,9 @@ public class AuctionBusinessService {
             throw ApiException.conflict("Завершить можно только сделку в статусе PENDING");
         }
 
-        CollectibleItem item = deal.getLot().getItem();
+        AuctionLot lot = deal.getLot();
+        lot.rememberSeller();
+        CollectibleItem item = lot.getItem();
         User winner = deal.getBid().getUser();
 
         item.setOwner(winner);
@@ -161,10 +165,16 @@ public class AuctionBusinessService {
             if (deal.getTransferStatus() == TransferStatus.TRANSFERRED) {
                 throw ApiException.conflict("Нельзя отменить лот: права на предмет уже переданы покупателю");
             }
+            if (deal.getTransferStatus() == TransferStatus.PENDING) {
+                lot.rememberSeller();
+            }
             deal.setTransferStatus(TransferStatus.CANCELLED);
             dealRepository.save(deal);
         });
 
+        if (lot.getStatus() == LotStatus.CREATED || lot.getStatus() == LotStatus.ACTIVE) {
+            lot.rememberSeller();
+        }
         lot.setStatus(LotStatus.CANCELLED);
         return lotRepository.save(lot);
     }

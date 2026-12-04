@@ -20,7 +20,7 @@ public class User implements UserDetails {
     @Column(unique = true, nullable = false, length = 50)
     private String username;
 
-    @Column(length = 100)
+    @Column(length = 100, unique = true)
     private String email;
 
     @JsonIgnore

@@ -88,7 +88,11 @@ public class BidService {
 
     public void delete(Long id) {
         Bid bid = getById(id);
-        deals.deleteByLotId(bid.getLot().getId());
+        AuctionLot lot = bid.getLot();
+        checkLotOpen(lot, Instant.now());
+        if (deals.existsByLotId(lot.getId())) {
+            throw ApiException.conflict("Нельзя удалить ставку после оформления сделки по лоту");
+        }
         bids.delete(bid);
     }
 

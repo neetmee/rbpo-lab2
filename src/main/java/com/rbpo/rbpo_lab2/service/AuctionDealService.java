@@ -74,6 +74,7 @@ public class AuctionDealService {
 
         // Сумма фиксируется из ставки, дефолтный статус — PENDING
         TransferStatus status = transferStatus != null ? transferStatus : TransferStatus.PENDING;
+        lot.rememberSeller();
         AuctionDeal deal = deals.save(new AuctionDeal(lot, bid, bid.getAmount(), status));
 
         lot.setStatus(LotStatus.CLOSED);

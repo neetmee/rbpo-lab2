@@ -43,7 +43,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "2. Register Seller (Динамический)",
@@ -88,7 +91,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "3. Register Buyer (Динамический)",
@@ -133,7 +139,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "4. Get Current User (/api/auth/me)",
@@ -269,7 +278,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "7. Негативный: Дубликат логина (409)",
@@ -311,7 +323,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         }
       ]
     },
@@ -431,7 +446,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "PATCH Обновить email пользователя",
@@ -470,7 +488,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "DELETE Удалить временного пользователя",
@@ -500,7 +521,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         }
       ]
     },
@@ -561,7 +585,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "GET Все предметы",
@@ -660,7 +687,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         }
       ]
     },
@@ -738,7 +768,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "GET Все лоты",
@@ -837,7 +870,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         }
       ]
     },
@@ -889,7 +925,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "1. Активация лота (Seller)",
@@ -937,7 +976,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "2.1 Негативный: Продавец ставит на свой же лот -> 409/400 Conflict",
@@ -993,10 +1035,13 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
-          "name": "2.2 Негативный: Ставка ниже минимального шага -> 400 Bad Request",
+          "name": "2.2 Негативный: Ставка ниже стартовой цены -> 400 Bad Request",
           "request": {
             "method": "POST",
             "header": [],
@@ -1049,7 +1094,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "2. Конкурентная ставка (Buyer)",
@@ -1109,7 +1157,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "3. Закрытие аукциона и сделка (Seller)",
@@ -1159,7 +1210,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "4. Завершение сделки и передача прав (Seller)",
@@ -1207,7 +1261,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "5. Проверка смены владельца предмета",
@@ -1429,6 +1486,52 @@
               }
             }
           ]
+        },
+        {
+          "name": "GET Сделка по dealId (Участник Seller после передачи предмета)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-deals/{{dealId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-deals",
+                "{{dealId}}"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{sellerUsername}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{sellerPass}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Matches dealId', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('dealId')));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1518,7 +1621,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "3. Обычный USER вызывает GET /api/users -> 403 Forbidden",
@@ -1607,7 +1713,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "5. Buyer меняет статус лота вручную через PATCH -> 403 Forbidden",
@@ -1661,7 +1770,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "6. Попытка эскалации роли при регистрации (role ADMIN -> USER)",
@@ -1704,7 +1816,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "7.1 Admin блокирует покупателя (status BLOCKED)",
@@ -1759,7 +1874,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "7.2 Заблокированный покупатель вызывает /api/auth/me -> 401 Unauthorized",
@@ -1859,7 +1977,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         }
       ]
     },
@@ -1918,7 +2039,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "2. Создать предмет для изолированного пользователя",
@@ -1968,7 +2092,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "3. Удалить изолированный предмет (Admin)",
@@ -1998,7 +2125,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "4. Удалить изолированного пользователя (Admin)",
@@ -2028,7 +2158,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
         },
         {
           "name": "5. Проверить отсутствие удалённого пользователя -> 404 Not Found",
@@ -2061,6 +2194,247 @@
           ]
         }
       ]
+    },
+    {
+      "name": "9. Отмена лота",
+      "item": [
+        {
+          "name": "1. Создать отдельный предмет для отмены лота",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/collectible-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "collectible-items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Винтажные часы Молния\",\n  \"description\": \"Карманные часы 1965 года, механика\",\n  \"condition\": \"EXCELLENT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{sellerUsername}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{sellerPass}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set('cancelItemId', data.id);",
+                  "pm.test('Owner is seller', () => pm.expect(data.owner.username).to.eql(pm.collectionVariables.get('sellerUsername')));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "2. Создать отдельный лот для отмены",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-lots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-lots"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": \"{{cancelItemId}}\",\n  \"startPrice\": 1000.0,\n  \"bidStep\": 100.0,\n  \"startTime\": \"2026-11-01T10:00:00Z\",\n  \"endTime\": \"2026-12-01T20:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{sellerUsername}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{sellerPass}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "const startTime = new Date(now.getTime() - 60000).toISOString();",
+                  "const endTime = new Date(now.getTime() + 30 * 86400000).toISOString();",
+                  "",
+                  "const body = JSON.parse(pm.request.body.raw);",
+                  "body.itemId = parseInt(pm.collectionVariables.get('cancelItemId'));",
+                  "body.startTime = startTime;",
+                  "body.endTime = endTime;",
+                  "pm.request.body.raw = JSON.stringify(body);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set('cancelLotId', data.id);",
+                  "pm.test('Status is CREATED', () => pm.expect(data.status).to.eql('CREATED'));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "3. Отменить лот от имени продавца",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{cancelLotId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{cancelLotId}}",
+                "cancel"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{sellerUsername}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{sellerPass}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Lot status is CANCELLED', () => pm.expect(pm.response.json().status).to.eql('CANCELLED'));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "4. Проверить отказ в повторной активации отменённого лота",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{cancelLotId}}/activate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{cancelLotId}}",
+                "activate"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{sellerUsername}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{sellerPass}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cancelled lot cannot be activated', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
     }
   ],
   "event": [
@@ -2069,14 +2443,16 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "const method = pm.request.method;",
-          "const isMutating = !['GET', 'HEAD', 'OPTIONS'].includes(method);",
-          "const reqName = (pm.info && pm.info.requestName) ? pm.info.requestName : '';",
-          "const isCsrfTest = reqName.indexOf('Без CSRF') !== -1;",
-          "",
-          "if (isMutating && !isCsrfTest) {",
+          "const requiresCsrf = !['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(pm.request.method);",
+          "if (requiresCsrf) {",
           "    const token = pm.collectionVariables.get('csrf');",
-          "    if (token) {",
+          "    if (typeof token !== 'string' || !token) {",
+          "        throw new Error('Сначала выполни GET CSRF Token.');",
+          "    }",
+          "    pm.request.headers.upsert({ key: 'Cookie', value: 'XSRF-TOKEN=' + token });",
+          "    if (pm.info.requestName.includes('Без CSRF')) {",
+          "        pm.request.headers.remove('X-XSRF-TOKEN');",
+          "    } else {",
           "        pm.request.headers.upsert({ key: 'X-XSRF-TOKEN', value: token });",
           "    }",
           "}"
@@ -2102,7 +2478,7 @@
     },
     {
       "key": "adminPass",
-      "value": "AdminPass123!",
+      "value": "",
       "type": "string"
     },
     {
@@ -2169,6 +2545,14 @@
       "key": "cleanupItemId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "cancelItemId",
+      "value": ""
+    },
+    {
+      "key": "cancelLotId",
+      "value": ""
     }
   ]
 }

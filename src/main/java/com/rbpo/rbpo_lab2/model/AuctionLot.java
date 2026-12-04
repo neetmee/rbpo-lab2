@@ -16,6 +16,9 @@ public class AuctionLot {
     @JoinColumn(name = "item_id", nullable = false, foreignKey = @ForeignKey(name = "fk_lots_item"))
     private CollectibleItem item;
 
+    @Column(name = "seller_id")
+    private Long sellerId;
+
     @Column(name = "start_price", nullable = false, precision = 19, scale = 2)
     private BigDecimal startPrice;
 
@@ -37,6 +40,7 @@ public class AuctionLot {
     public AuctionLot(CollectibleItem item, BigDecimal startPrice, BigDecimal bidStep,
                       Instant startTime, Instant endTime, LotStatus status) {
         this.item = item;
+        rememberSeller();
         this.startPrice = startPrice;
         this.bidStep = bidStep;
         this.startTime = startTime;
@@ -46,13 +50,16 @@ public class AuctionLot {
 
     public AuctionLot(Long id, CollectibleItem item, BigDecimal startPrice, BigDecimal bidStep,
                       Instant startTime, Instant endTime, LotStatus status) {
+        this(item, startPrice, bidStep, startTime, endTime, status);
         this.id = id;
-        this.item = item;
-        this.startPrice = startPrice;
-        this.bidStep = bidStep;
-        this.startTime = startTime;
-        this.endTime = endTime;
-        this.status = status != null ? status : LotStatus.CREATED;
+    }
+
+    public Long getSellerId() { return sellerId; }
+
+    public void rememberSeller() {
+        if (sellerId == null) {
+            sellerId = item.ownerId();
+        }
     }
 
     public Long getId() { return id; }

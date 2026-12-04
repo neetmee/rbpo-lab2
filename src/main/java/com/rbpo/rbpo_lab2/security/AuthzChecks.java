@@ -42,8 +42,15 @@ public class AuthzChecks {
         if (lotId == null) return false;
         Long uid = getUserId(auth);
         return uid != null && lotRepo.findById(lotId)
-                .flatMap(lot -> itemRepo.findById(lot.itemId()))
-                .map(item -> item.ownerId().equals(uid)).orElse(false);
+                .map(lot -> {
+                    if (lot.getSellerId() != null) {
+                        return uid.equals(lot.getSellerId());
+                    }
+                    boolean unsold = lot.getStatus() == LotStatus.CREATED || lot.getStatus() == LotStatus.ACTIVE
+                            || dealRepo.findByLotId(lotId)
+                                    .map(deal -> deal.getTransferStatus() == TransferStatus.PENDING).orElse(false);
+                    return unsold && uid.equals(lot.getItem().ownerId());
+                }).orElse(false);
     }
 
     public boolean isBidAuthor(Long bidId, Authentication auth) {
@@ -57,22 +64,24 @@ public class AuthzChecks {
         if (dealId == null) return false;
         Long uid = getUserId(auth);
         if (uid == null) return false;
-        return dealRepo.findById(dealId).map(deal -> {
-            boolean isBuyer = bidRepo.findById(deal.bidId())
-                    .map(b -> b.userId().equals(uid)).orElse(false);
-            boolean isSeller = lotRepo.findById(deal.lotId())
-                    .flatMap(lot -> itemRepo.findById(lot.itemId()))
-                    .map(item -> item.ownerId().equals(uid)).orElse(false);
-            return isBuyer || isSeller;
-        }).orElse(false);
+        return dealRepo.findById(dealId)
+                .map(deal -> uid.equals(deal.getBid().userId()) || isDealSeller(deal, uid))
+                .orElse(false);
     }
 
     public boolean isDealSeller(Long dealId, Authentication auth) {
         if (dealId == null) return false;
         Long uid = getUserId(auth);
         return uid != null && dealRepo.findById(dealId)
-                .flatMap(deal -> lotRepo.findById(deal.lotId()))
-                .flatMap(lot -> itemRepo.findById(lot.itemId()))
-                .map(item -> item.ownerId().equals(uid)).orElse(false);
+                .map(deal -> isDealSeller(deal, uid)).orElse(false);
+    }
+
+    private boolean isDealSeller(AuctionDeal deal, Long userId) {
+        AuctionLot lot = deal.getLot();
+        if (lot.getSellerId() != null) {
+            return userId.equals(lot.getSellerId());
+        }
+        return deal.getTransferStatus() == TransferStatus.PENDING
+                && userId.equals(lot.getItem().ownerId());
     }
 }

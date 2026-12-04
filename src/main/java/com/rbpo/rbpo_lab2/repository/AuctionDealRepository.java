@@ -13,5 +13,4 @@ public interface AuctionDealRepository extends JpaRepository<AuctionDeal, Long> 
     List<AuctionDeal> findAllByLotId(Long lotId);
     List<AuctionDeal> findAllByBidId(Long bidId);
     boolean existsByLotId(Long lotId);
-    void deleteByLotId(Long lotId);
 }
