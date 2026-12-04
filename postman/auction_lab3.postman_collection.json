@@ -1,0 +1,4108 @@
+{
+  "info": {
+    "name": "РБПО • ЛР №3 — Онлайн-аукцион (lab3)",
+    "description": "Коллекция для REST API ветки lab3 проекта rbpo-lab2. Для полного прогона запустите приложение с тестовой БД PostgreSQL и выполните все папки сверху вниз в Collection Runner. По умолчанию baseUrl — http://localhost:8080. Окружение Postman не требуется. Первый запрос генерирует уникальный суффикс и даты лотов. Идентификаторы сохраняются из ответов API. Временные записи удаляются по сценарию, а результаты основных торгов остаются в БД. Ожидаемые ответы 400, 404 и 409 проверяются автоматическими тестами. Коллекция покрывает CRUD пяти сущностей и все пять бизнес-операций.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "item": [
+    {
+      "name": "01. Участники и CRUD пользователей",
+      "description": "Создаёт продавца и двух покупателей. На временной записи проверяет удаление и повторное чтение.",
+      "item": [
+        {
+          "name": "Создать продавца",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ids = [\"sellerId\",\"buyerId\",\"rivalId\",\"tempUserId\",\"mainItemId\",\"mainLotId\",\"rivalBidId\",\"winningBidId\",\"mainDealId\",\"cancelItemId\",\"cancelLotId\",\"cancelBidId\",\"cancelDealId\",\"emptyItemId\",\"emptyLotId\",\"tempItemId\",\"tempLotId\",\"tempBidId\",\"tempDealId\"];",
+                  "ids.forEach(key => pm.collectionVariables.unset(key));",
+                  "const now = Date.now();",
+                  "const hour = 60 * 60 * 1000;",
+                  "const runId = pm.variables.replaceIn('{{$guid}}').replace(/-/g, '');",
+                  "pm.collectionVariables.set('runId', runId);",
+                  "pm.collectionVariables.set('startTime', new Date(now - hour).toISOString());",
+                  "pm.collectionVariables.set('endTime', new Date(now + 24 * hour).toISOString());",
+                  "pm.collectionVariables.set('extendedEndTime', new Date(now + 48 * hour).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"sellerId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Уникальное имя пользователя\", function () {",
+                  "    pm.expect(data.username).to.eql(\"seller_\" + pm.collectionVariables.get(\"runId\"));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"seller_{{runId}}\",\n  \"email\": \"seller_{{runId}}@example.test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создать покупателя",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"buyerId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Уникальное имя пользователя\", function () {",
+                  "    pm.expect(data.username).to.eql(\"buyer_\" + pm.collectionVariables.get(\"runId\"));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"buyer_{{runId}}\",\n  \"email\": \"buyer_{{runId}}@example.test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создать второго покупателя",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"rivalId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Уникальное имя пользователя\", function () {",
+                  "    pm.expect(data.username).to.eql(\"rival_\" + pm.collectionVariables.get(\"runId\"));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"rival_{{runId}}\",\n  \"email\": \"rival_{{runId}}@example.test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить повторяющееся имя",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "if (pm.response.code === 409) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"уже существует\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"seller_{{runId}}\",\n  \"email\": \"other_{{runId}}@example.test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить повторяющийся email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "if (pm.response.code === 409) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"таким email\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"other_{{runId}}\",\n  \"email\": \"buyer_{{runId}}@example.test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Получить список пользователей",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Список содержит продавца\", function () {",
+                  "    pm.expect(data).to.be.an('array');",
+                  "    pm.expect(data.some(entry => Number(entry.id) === Number(pm.collectionVariables.get(\"sellerId\")))).to.eql(true);",
+                  "  });",
+                  "  pm.test(\"Список содержит покупателя\", function () {",
+                  "    pm.expect(data).to.be.an('array');",
+                  "    pm.expect(data.some(entry => Number(entry.id) === Number(pm.collectionVariables.get(\"buyerId\")))).to.eql(true);",
+                  "  });",
+                  "  pm.test(\"Список содержит второго покупателя\", function () {",
+                  "    pm.expect(data).to.be.an('array');",
+                  "    pm.expect(data.some(entry => Number(entry.id) === Number(pm.collectionVariables.get(\"rivalId\")))).to.eql(true);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Изменить имя продавца",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"sellerId\")));",
+                  "  });",
+                  "  pm.test(\"Уникальное имя пользователя\", function () {",
+                  "    pm.expect(data.username).to.eql(\"seller_updated_\" + pm.collectionVariables.get(\"runId\"));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{sellerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{sellerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"seller_updated_{{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Получить продавца по ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"sellerId\")));",
+                  "  });",
+                  "  pm.test(\"Уникальное имя пользователя\", function () {",
+                  "    pm.expect(data.username).to.eql(\"seller_updated_\" + pm.collectionVariables.get(\"runId\"));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{sellerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{sellerId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создать временного пользователя",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"tempUserId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Уникальное имя пользователя\", function () {",
+                  "    pm.expect(data.username).to.eql(\"temporary_\" + pm.collectionVariables.get(\"runId\"));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"temporary_{{runId}}\",\n  \"email\": \"temporary_{{runId}}@example.test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Удалить временного пользователя",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{tempUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{tempUserId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Временный пользователь удалён",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "if (pm.response.code === 404) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"не найден\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{tempUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{tempUserId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02. Торги и передача предмета",
+      "description": "Сквозной сценарий с продавцом и двумя покупателями. Начальная цена 1000, шаг 100. Проверяет создание сделки по максимальной ставке и смену владельца.",
+      "item": [
+        {
+          "name": "Создать предмет продавца",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"mainItemId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Владелец предмета\", function () {",
+                  "    pm.expect(Number(data.owner.id)).to.eql(Number(pm.collectionVariables.get(\"sellerId\")));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/collectible-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "collectible-items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Коллекционная монета {{runId}}\",\n  \"description\": \"Тестовый предмет для ЛР №3\",\n  \"ownerId\": {{sellerId}},\n  \"condition\": \"Хорошее\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Получить список предметов",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Список содержит тестовый предмет\", function () {",
+                  "    pm.expect(data).to.be.an('array');",
+                  "    pm.expect(data.some(entry => Number(entry.id) === Number(pm.collectionVariables.get(\"mainItemId\")))).to.eql(true);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/collectible-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "collectible-items"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Обновить состояние предмета",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"mainItemId\")));",
+                  "  });",
+                  "  pm.test(\"Состояние предмета изменилось\", function () {",
+                  "    pm.expect(data.condition).to.eql(\"Отличное\");",
+                  "  });",
+                  "  pm.test(\"Владелец предмета\", function () {",
+                  "    pm.expect(Number(data.owner.id)).to.eql(Number(pm.collectionVariables.get(\"sellerId\")));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/collectible-items/{{mainItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "collectible-items",
+                "{{mainItemId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"condition\": \"Отличное\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Получить предмет по ID до торгов",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"mainItemId\")));",
+                  "  });",
+                  "  pm.test(\"Владелец предмета\", function () {",
+                  "    pm.expect(Number(data.owner.id)).to.eql(Number(pm.collectionVariables.get(\"sellerId\")));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/collectible-items/{{mainItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "collectible-items",
+                "{{mainItemId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить лот с нулевой стартовой ценой",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "if (pm.response.code === 400) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"startPrice\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-lots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-lots"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": {{mainItemId}},\n  \"startPrice\": 0,\n  \"bidStep\": 100,\n  \"startTime\": \"{{startTime}}\",\n  \"endTime\": \"{{endTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создать лот со стартовой ценой 1000 и шагом 100",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"mainLotId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Ссылка на предмет\", function () {",
+                  "    pm.expect(Number(data.itemId)).to.eql(Number(pm.collectionVariables.get(\"mainItemId\")));",
+                  "  });",
+                  "  pm.test(\"Статус лота CREATED\", function () {",
+                  "    pm.expect(data.status).to.eql(\"CREATED\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-lots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-lots"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": {{mainItemId}},\n  \"startPrice\": 1000,\n  \"bidStep\": 100,\n  \"startTime\": \"{{startTime}}\",\n  \"endTime\": \"{{endTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить второй незавершённый лот на тот же предмет",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "if (pm.response.code === 409) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"уже выставлен\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-lots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-lots"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": {{mainItemId}},\n  \"startPrice\": 1000,\n  \"bidStep\": 100,\n  \"startTime\": \"{{startTime}}\",\n  \"endTime\": \"{{endTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Получить список лотов",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Список содержит тестовый лот\", function () {",
+                  "    pm.expect(data).to.be.an('array');",
+                  "    pm.expect(data.some(entry => Number(entry.id) === Number(pm.collectionVariables.get(\"mainLotId\")))).to.eql(true);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-lots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-lots"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Продлить торги",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"mainLotId\")));",
+                  "  });",
+                  "  pm.test(\"Срок окончания изменился\", function () {",
+                  "    const value = data.endTime;",
+                  "    const millis = typeof value === 'number' ? (value >= 1e12 ? value : Math.round(value * 1000)) : Date.parse(value);",
+                  "    pm.expect(millis).to.eql(Date.parse(pm.collectionVariables.get(\"extendedEndTime\")));",
+                  "  });",
+                  "  pm.test(\"Статус лота CREATED\", function () {",
+                  "    pm.expect(data.status).to.eql(\"CREATED\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-lots/{{mainLotId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-lots",
+                "{{mainLotId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"endTime\": \"{{extendedEndTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить ставку до активации",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "if (pm.response.code === 409) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"только на активные лоты\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{mainLotId}}/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{mainLotId}}",
+                "bids"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": {{buyerId}},\n  \"amount\": 1200\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Операция 1. Активировать лот",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"mainLotId\")));",
+                  "  });",
+                  "  pm.test(\"Статус лота ACTIVE\", function () {",
+                  "    pm.expect(data.status).to.eql(\"ACTIVE\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{mainLotId}}/activate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{mainLotId}}",
+                "activate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить повторную активацию",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "if (pm.response.code === 409) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"статусе CREATED\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{mainLotId}}/activate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{mainLotId}}",
+                "activate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить ставку владельца",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "if (pm.response.code === 409) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"Владелец предмета\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{mainLotId}}/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{mainLotId}}",
+                "bids"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": {{sellerId}},\n  \"amount\": 1200\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить первую ставку 900 при стартовой цене 1000",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "if (pm.response.code === 400) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"меньше минимальной\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{mainLotId}}/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{mainLotId}}",
+                "bids"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": {{rivalId}},\n  \"amount\": 900\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Операция 2. Второй покупатель ставит 1200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"rivalBidId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Ссылка на лот\", function () {",
+                  "    pm.expect(Number(data.lot.id)).to.eql(Number(pm.collectionVariables.get(\"mainLotId\")));",
+                  "  });",
+                  "  pm.test(\"Участник, сделавший ставку\", function () {",
+                  "    pm.expect(Number(data.user.id)).to.eql(Number(pm.collectionVariables.get(\"rivalId\")));",
+                  "  });",
+                  "  pm.test(\"Сумма\", function () {",
+                  "    pm.expect(Number(data.amount)).to.eql(1200);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{mainLotId}}/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{mainLotId}}",
+                "bids"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": {{rivalId}},\n  \"amount\": 1200\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить повторную ставку лидера",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "if (pm.response.code === 409) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"уже является наивысшей\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{mainLotId}}/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{mainLotId}}",
+                "bids"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": {{rivalId}},\n  \"amount\": 1400\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить ставку 1250 при минимуме 1300",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "if (pm.response.code === 400) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"меньше минимальной\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{mainLotId}}/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{mainLotId}}",
+                "bids"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": {{buyerId}},\n  \"amount\": 1250\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Покупатель перебивает ставку суммой 1400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"winningBidId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Ссылка на лот\", function () {",
+                  "    pm.expect(Number(data.lot.id)).to.eql(Number(pm.collectionVariables.get(\"mainLotId\")));",
+                  "  });",
+                  "  pm.test(\"Участник, сделавший ставку\", function () {",
+                  "    pm.expect(Number(data.user.id)).to.eql(Number(pm.collectionVariables.get(\"buyerId\")));",
+                  "  });",
+                  "  pm.test(\"Сумма\", function () {",
+                  "    pm.expect(Number(data.amount)).to.eql(1400);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{mainLotId}}/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{mainLotId}}",
+                "bids"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": {{buyerId}},\n  \"amount\": 1400\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Получить список ставок",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Список содержит ставку 1200\", function () {",
+                  "    pm.expect(data).to.be.an('array');",
+                  "    pm.expect(data.some(entry => Number(entry.id) === Number(pm.collectionVariables.get(\"rivalBidId\")))).to.eql(true);",
+                  "  });",
+                  "  pm.test(\"Список содержит ставку 1400\", function () {",
+                  "    pm.expect(data).to.be.an('array');",
+                  "    pm.expect(data.some(entry => Number(entry.id) === Number(pm.collectionVariables.get(\"winningBidId\")))).to.eql(true);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Получить ставку 1400 по ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"winningBidId\")));",
+                  "  });",
+                  "  pm.test(\"Ссылка на лот\", function () {",
+                  "    pm.expect(Number(data.lotId)).to.eql(Number(pm.collectionVariables.get(\"mainLotId\")));",
+                  "  });",
+                  "  pm.test(\"Участник, сделавший ставку\", function () {",
+                  "    pm.expect(Number(data.user.id)).to.eql(Number(pm.collectionVariables.get(\"buyerId\")));",
+                  "  });",
+                  "  pm.test(\"Сумма\", function () {",
+                  "    pm.expect(Number(data.amount)).to.eql(1400);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/{{winningBidId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "{{winningBidId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Операция 3. Закрыть торги и создать сделку",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"mainDealId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Ссылка на лот\", function () {",
+                  "    pm.expect(Number(data.lot.id)).to.eql(Number(pm.collectionVariables.get(\"mainLotId\")));",
+                  "  });",
+                  "  pm.test(\"Ссылка на победившую ставку\", function () {",
+                  "    pm.expect(Number(data.bid.id)).to.eql(Number(pm.collectionVariables.get(\"winningBidId\")));",
+                  "  });",
+                  "  pm.test(\"Сумма\", function () {",
+                  "    pm.expect(Number(data.amount)).to.eql(1400);",
+                  "  });",
+                  "  pm.test(\"Статус сделки PENDING\", function () {",
+                  "    pm.expect(data.transferStatus).to.eql(\"PENDING\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{mainLotId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{mainLotId}}",
+                "close"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Подтвердить закрытие лота",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"mainLotId\")));",
+                  "  });",
+                  "  pm.test(\"Статус лота CLOSED\", function () {",
+                  "    pm.expect(data.status).to.eql(\"CLOSED\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-lots/{{mainLotId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-lots",
+                "{{mainLotId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить ставку после закрытия торгов",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "if (pm.response.code === 409) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"только на активные лоты\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{mainLotId}}/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{mainLotId}}",
+                "bids"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": {{rivalId}},\n  \"amount\": 1600\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить повторное закрытие",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "if (pm.response.code === 409) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"только лот в статусе ACTIVE\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{mainLotId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{mainLotId}}",
+                "close"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Получить список сделок",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Список содержит тестовую сделку\", function () {",
+                  "    pm.expect(data).to.be.an('array');",
+                  "    pm.expect(data.some(entry => Number(entry.id) === Number(pm.collectionVariables.get(\"mainDealId\")))).to.eql(true);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-deals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-deals"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Подтвердить победившую ставку и статус PENDING",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"mainDealId\")));",
+                  "  });",
+                  "  pm.test(\"Ссылка на лот\", function () {",
+                  "    pm.expect(Number(data.lotId)).to.eql(Number(pm.collectionVariables.get(\"mainLotId\")));",
+                  "  });",
+                  "  pm.test(\"Ссылка на победившую ставку\", function () {",
+                  "    pm.expect(Number(data.bidId)).to.eql(Number(pm.collectionVariables.get(\"winningBidId\")));",
+                  "  });",
+                  "  pm.test(\"Сумма\", function () {",
+                  "    pm.expect(Number(data.amount)).to.eql(1400);",
+                  "  });",
+                  "  pm.test(\"Статус сделки PENDING\", function () {",
+                  "    pm.expect(data.transferStatus).to.eql(\"PENDING\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-deals/{{mainDealId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-deals",
+                "{{mainDealId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "До исполнения сделки предмет принадлежит продавцу",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Владелец предмета\", function () {",
+                  "    pm.expect(Number(data.owner.id)).to.eql(Number(pm.collectionVariables.get(\"sellerId\")));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/collectible-items/{{mainItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "collectible-items",
+                "{{mainItemId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Операция 4. Исполнить сделку",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"mainDealId\")));",
+                  "  });",
+                  "  pm.test(\"Статус сделки TRANSFERRED\", function () {",
+                  "    pm.expect(data.transferStatus).to.eql(\"TRANSFERRED\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/deals/{{mainDealId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "deals",
+                "{{mainDealId}}",
+                "complete"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Проверить, что предмет перешёл покупателю",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"mainItemId\")));",
+                  "  });",
+                  "  pm.test(\"Владелец предмета\", function () {",
+                  "    pm.expect(Number(data.owner.id)).to.eql(Number(pm.collectionVariables.get(\"buyerId\")));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/collectible-items/{{mainItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "collectible-items",
+                "{{mainItemId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Проверить сохранённый статус TRANSFERRED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Статус сделки TRANSFERRED\", function () {",
+                  "    pm.expect(data.transferStatus).to.eql(\"TRANSFERRED\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-deals/{{mainDealId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-deals",
+                "{{mainDealId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить повторное исполнение сделки",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "if (pm.response.code === 409) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"только сделку в статусе PENDING\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/deals/{{mainDealId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "deals",
+                "{{mainDealId}}",
+                "complete"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить отмену лота после передачи предмета",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "if (pm.response.code === 409) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"права на предмет уже переданы\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{mainLotId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{mainLotId}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Убедиться, что лот сохранил статус CLOSED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Статус лота CLOSED\", function () {",
+                  "    pm.expect(data.status).to.eql(\"CLOSED\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-lots/{{mainLotId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-lots",
+                "{{mainLotId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03. Отмена сделки и торги без ставок",
+      "description": "Проверяет отмену лота с незавершённой сделкой и закрытие лота без ставок.",
+      "item": [
+        {
+          "name": "Создать предмет для проверки отмены",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"cancelItemId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Владелец предмета\", function () {",
+                  "    pm.expect(Number(data.owner.id)).to.eql(Number(pm.collectionVariables.get(\"sellerId\")));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/collectible-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "collectible-items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Почтовая марка {{runId}}\",\n  \"description\": \"Тестовый предмет для ЛР №3\",\n  \"ownerId\": {{sellerId}},\n  \"condition\": \"Хорошее\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создать лот для отмены",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"cancelLotId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Ссылка на предмет\", function () {",
+                  "    pm.expect(Number(data.itemId)).to.eql(Number(pm.collectionVariables.get(\"cancelItemId\")));",
+                  "  });",
+                  "  pm.test(\"Статус лота CREATED\", function () {",
+                  "    pm.expect(data.status).to.eql(\"CREATED\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-lots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-lots"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": {{cancelItemId}},\n  \"startPrice\": 500,\n  \"bidStep\": 50,\n  \"startTime\": \"{{startTime}}\",\n  \"endTime\": \"{{endTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Активировать лот для отмены",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"cancelLotId\")));",
+                  "  });",
+                  "  pm.test(\"Статус лота ACTIVE\", function () {",
+                  "    pm.expect(data.status).to.eql(\"ACTIVE\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{cancelLotId}}/activate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{cancelLotId}}",
+                "activate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Поставить 500, равные стартовой цене",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"cancelBidId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Ссылка на лот\", function () {",
+                  "    pm.expect(Number(data.lot.id)).to.eql(Number(pm.collectionVariables.get(\"cancelLotId\")));",
+                  "  });",
+                  "  pm.test(\"Участник, сделавший ставку\", function () {",
+                  "    pm.expect(Number(data.user.id)).to.eql(Number(pm.collectionVariables.get(\"buyerId\")));",
+                  "  });",
+                  "  pm.test(\"Сумма\", function () {",
+                  "    pm.expect(Number(data.amount)).to.eql(500);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{cancelLotId}}/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{cancelLotId}}",
+                "bids"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": {{buyerId}},\n  \"amount\": 500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Закрыть торги и создать сделку PENDING",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"cancelDealId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Ссылка на лот\", function () {",
+                  "    pm.expect(Number(data.lot.id)).to.eql(Number(pm.collectionVariables.get(\"cancelLotId\")));",
+                  "  });",
+                  "  pm.test(\"Ссылка на победившую ставку\", function () {",
+                  "    pm.expect(Number(data.bid.id)).to.eql(Number(pm.collectionVariables.get(\"cancelBidId\")));",
+                  "  });",
+                  "  pm.test(\"Сумма\", function () {",
+                  "    pm.expect(Number(data.amount)).to.eql(500);",
+                  "  });",
+                  "  pm.test(\"Статус сделки PENDING\", function () {",
+                  "    pm.expect(data.transferStatus).to.eql(\"PENDING\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{cancelLotId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{cancelLotId}}",
+                "close"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Операция 5. Отменить лот с незавершённой сделкой",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"cancelLotId\")));",
+                  "  });",
+                  "  pm.test(\"Статус лота CANCELLED\", function () {",
+                  "    pm.expect(data.status).to.eql(\"CANCELLED\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{cancelLotId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{cancelLotId}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Проверить сохранённый статус лота CANCELLED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Статус лота CANCELLED\", function () {",
+                  "    pm.expect(data.status).to.eql(\"CANCELLED\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-lots/{{cancelLotId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-lots",
+                "{{cancelLotId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Проверить, что сделка тоже отменена",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"cancelDealId\")));",
+                  "  });",
+                  "  pm.test(\"Статус сделки CANCELLED\", function () {",
+                  "    pm.expect(data.transferStatus).to.eql(\"CANCELLED\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-deals/{{cancelDealId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-deals",
+                "{{cancelDealId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Проверить, что владелец не сменился",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Владелец предмета\", function () {",
+                  "    pm.expect(Number(data.owner.id)).to.eql(Number(pm.collectionVariables.get(\"sellerId\")));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/collectible-items/{{cancelItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "collectible-items",
+                "{{cancelItemId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить ставку на отменённый лот",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "if (pm.response.code === 409) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"только на активные лоты\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{cancelLotId}}/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{cancelLotId}}",
+                "bids"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": {{rivalId}},\n  \"amount\": 550\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить повторную отмену лота",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "if (pm.response.code === 409) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"уже отменен\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{cancelLotId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{cancelLotId}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить исполнение отменённой сделки",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "if (pm.response.code === 409) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"только сделку в статусе PENDING\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/deals/{{cancelDealId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "deals",
+                "{{cancelDealId}}",
+                "complete"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создать предмет для торгов без ставок",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"emptyItemId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Владелец предмета\", function () {",
+                  "    pm.expect(Number(data.owner.id)).to.eql(Number(pm.collectionVariables.get(\"sellerId\")));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/collectible-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "collectible-items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Значок {{runId}}\",\n  \"description\": \"Тестовый предмет для ЛР №3\",\n  \"ownerId\": {{sellerId}},\n  \"condition\": \"Хорошее\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создать лот без ставок",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"emptyLotId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Ссылка на предмет\", function () {",
+                  "    pm.expect(Number(data.itemId)).to.eql(Number(pm.collectionVariables.get(\"emptyItemId\")));",
+                  "  });",
+                  "  pm.test(\"Статус лота CREATED\", function () {",
+                  "    pm.expect(data.status).to.eql(\"CREATED\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-lots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-lots"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": {{emptyItemId}},\n  \"startPrice\": 100,\n  \"bidStep\": 10,\n  \"startTime\": \"{{startTime}}\",\n  \"endTime\": \"{{endTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Активировать лот без ставок",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"emptyLotId\")));",
+                  "  });",
+                  "  pm.test(\"Статус лота ACTIVE\", function () {",
+                  "    pm.expect(data.status).to.eql(\"ACTIVE\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{emptyLotId}}/activate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{emptyLotId}}",
+                "activate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Закрыть лот без ставок",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{emptyLotId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{emptyLotId}}",
+                "close"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Проверить статус CLOSED у лота без ставок",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Статус лота CLOSED\", function () {",
+                  "    pm.expect(data.status).to.eql(\"CLOSED\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-lots/{{emptyLotId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-lots",
+                "{{emptyLotId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Убедиться, что сделка по лоту без ставок не создана",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"В списке нет сделки по лоту\", function () {",
+                  "    pm.expect(data).to.be.an('array');",
+                  "    pm.expect(data.some(entry => Number(entry.lotId) === Number(pm.collectionVariables.get(\"emptyLotId\")))).to.eql(false);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-deals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-deals"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04. CRUD ставок, сделок и удаление тестовых данных",
+      "description": "Вызывает обычные POST /api/bids и POST /api/auction-deals. Временный лот и его записи удаляются после проверок. Результаты основных торгов остаются в БД для демонстрации.",
+      "item": [
+        {
+          "name": "Создать временный предмет",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"tempItemId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Владелец предмета\", function () {",
+                  "    pm.expect(Number(data.owner.id)).to.eql(Number(pm.collectionVariables.get(\"sellerId\")));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/collectible-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "collectible-items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Коллекционная открытка {{runId}}\",\n  \"description\": \"Тестовый предмет для ЛР №3\",\n  \"ownerId\": {{sellerId}},\n  \"condition\": \"Хорошее\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создать временный лот",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"tempLotId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Ссылка на предмет\", function () {",
+                  "    pm.expect(Number(data.itemId)).to.eql(Number(pm.collectionVariables.get(\"tempItemId\")));",
+                  "  });",
+                  "  pm.test(\"Статус лота CREATED\", function () {",
+                  "    pm.expect(data.status).to.eql(\"CREATED\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-lots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-lots"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": {{tempItemId}},\n  \"startPrice\": 300,\n  \"bidStep\": 50,\n  \"startTime\": \"{{startTime}}\",\n  \"endTime\": \"{{endTime}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Активировать временный лот",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"tempLotId\")));",
+                  "  });",
+                  "  pm.test(\"Статус лота ACTIVE\", function () {",
+                  "    pm.expect(data.status).to.eql(\"ACTIVE\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/business/lots/{{tempLotId}}/activate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "business",
+                "lots",
+                "{{tempLotId}}",
+                "activate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создать ставку через CRUD",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"tempBidId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Ссылка на лот\", function () {",
+                  "    pm.expect(Number(data.lotId)).to.eql(Number(pm.collectionVariables.get(\"tempLotId\")));",
+                  "  });",
+                  "  pm.test(\"Участник, сделавший ставку\", function () {",
+                  "    pm.expect(Number(data.user.id)).to.eql(Number(pm.collectionVariables.get(\"buyerId\")));",
+                  "  });",
+                  "  pm.test(\"Сумма\", function () {",
+                  "    pm.expect(Number(data.amount)).to.eql(350);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lotId\": {{tempLotId}},\n  \"userId\": {{buyerId}},\n  \"amount\": 350\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Изменить сумму ставки на 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"tempBidId\")));",
+                  "  });",
+                  "  pm.test(\"Сумма\", function () {",
+                  "    pm.expect(Number(data.amount)).to.eql(400);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/{{tempBidId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "{{tempBidId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 400\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Получить обновлённую ставку по ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"tempBidId\")));",
+                  "  });",
+                  "  pm.test(\"Сумма\", function () {",
+                  "    pm.expect(Number(data.amount)).to.eql(400);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/{{tempBidId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "{{tempBidId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить сделку со ставкой другого лота",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
+                  "if (pm.response.code === 400) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"Ставка относится к другому лоту\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-deals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-deals"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lotId\": {{tempLotId}},\n  \"bidId\": {{winningBidId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создать сделку через CRUD",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Сохранён ID новой записи', function () {",
+                  "    pm.expect(data.id).to.be.a('number').and.above(0);",
+                  "    pm.collectionVariables.set(\"tempDealId\", String(data.id));",
+                  "  });",
+                  "  pm.test(\"Ссылка на лот\", function () {",
+                  "    pm.expect(Number(data.lotId)).to.eql(Number(pm.collectionVariables.get(\"tempLotId\")));",
+                  "  });",
+                  "  pm.test(\"Ссылка на победившую ставку\", function () {",
+                  "    pm.expect(Number(data.bidId)).to.eql(Number(pm.collectionVariables.get(\"tempBidId\")));",
+                  "  });",
+                  "  pm.test(\"Сумма\", function () {",
+                  "    pm.expect(Number(data.amount)).to.eql(400);",
+                  "  });",
+                  "  pm.test(\"Статус сделки PENDING\", function () {",
+                  "    pm.expect(data.transferStatus).to.eql(\"PENDING\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-deals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-deals"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lotId\": {{tempLotId}},\n  \"bidId\": {{tempBidId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отклонить вторую сделку по тому же лоту",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "if (pm.response.code === 409) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"уже есть сделка\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-deals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-deals"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lotId\": {{tempLotId}},\n  \"bidId\": {{tempBidId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Получить временную сделку по ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"tempDealId\")));",
+                  "  });",
+                  "  pm.test(\"Статус сделки PENDING\", function () {",
+                  "    pm.expect(data.transferStatus).to.eql(\"PENDING\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-deals/{{tempDealId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-deals",
+                "{{tempDealId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Изменить статус временной сделки на CANCELLED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"tempDealId\")));",
+                  "  });",
+                  "  pm.test(\"Статус сделки CANCELLED\", function () {",
+                  "    pm.expect(data.transferStatus).to.eql(\"CANCELLED\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-deals/{{tempDealId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-deals",
+                "{{tempDealId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"transferStatus\": \"CANCELLED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Проверить обновлённый статус сделки",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"ID записи\", function () {",
+                  "    pm.expect(Number(data.id)).to.eql(Number(pm.collectionVariables.get(\"tempDealId\")));",
+                  "  });",
+                  "  pm.test(\"Статус сделки CANCELLED\", function () {",
+                  "    pm.expect(data.transferStatus).to.eql(\"CANCELLED\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-deals/{{tempDealId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-deals",
+                "{{tempDealId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Удалить временную сделку",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-deals/{{tempDealId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-deals",
+                "{{tempDealId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Временная сделка удалена",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "if (pm.response.code === 404) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"не найден\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-deals/{{tempDealId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-deals",
+                "{{tempDealId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Удалить временную ставку",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/{{tempBidId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "{{tempBidId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Временная ставка удалена",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "if (pm.response.code === 404) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"не найден\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bids/{{tempBidId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bids",
+                "{{tempBidId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Удалить временный лот",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-lots/{{tempLotId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-lots",
+                "{{tempLotId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Временный лот удалён",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "if (pm.response.code === 404) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"не найден\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auction-lots/{{tempLotId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auction-lots",
+                "{{tempLotId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Удалить временный предмет",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/collectible-items/{{tempItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "collectible-items",
+                "{{tempItemId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Временный предмет удалён",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "if (pm.response.code === 404) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Причина отказа\", function () {",
+                  "    pm.expect(data.error).to.be.a('string').and.include(\"не найден\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/collectible-items/{{tempItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "collectible-items",
+                "{{tempItemId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ]
+}
